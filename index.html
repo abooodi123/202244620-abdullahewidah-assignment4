@@ -9,8 +9,16 @@
     <meta name="theme-color" content="#f5f6f3" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Abdullah Ewidah | Computer Engineer" />
-    <meta property="og:description" content="Embedded systems, AI, and IoT projects by a computer engineering student at KFUPM." />
+    <meta property="og:description" content="Embedded systems, AI, and IoT projects by a computer engineering student at KFUPM, with a live digital twin lab." />
+    <meta property="og:url" content="https://abooodi123.github.io/202244620-abdullahewidah-assignment4/" />
+    <meta property="og:image" content="https://abooodi123.github.io/202244620-abdullahewidah-assignment4/assets/images/social-preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Abdullah Ewidah's portfolio home page" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://abooodi123.github.io/202244620-abdullahewidah-assignment4/" />
     <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png" />
     <!-- The weather loads straight away, so open its connection early; GitHub
          loads later (near its section), so only its DNS lookup is started. -->
     <link rel="preconnect" href="https://api.open-meteo.com" crossorigin />
@@ -30,6 +38,14 @@
         }
         root.setAttribute("data-theme", theme);
         root.className += " js";
+        // The app manifest only works over http(s); opened as a file, the
+        // browser would log a blocked request, so it is added only when served.
+        if (/^https?:$/.test(location.protocol)) {
+          var manifest = document.createElement("link");
+          manifest.rel = "manifest";
+          manifest.href = "manifest.webmanifest";
+          document.head.appendChild(manifest);
+        }
       })();
     </script>
     <link rel="stylesheet" href="css/styles.css" />
@@ -79,7 +95,7 @@
       <section class="hero section" id="top" aria-labelledby="hero-title">
         <div class="container hero-grid">
           <div class="hero-copy">
-            <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> <span id="greeting" hidden></span> Computer engineering · KFUPM</p>
+            <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> <span id="greeting">Hello</span> Computer engineering · KFUPM</p>
             <h1 id="hero-title">Engineering ideas into <em>working systems.</em></h1>
             <p class="hero-intro">I’m Abdullah Mohammed Ewidah. I build at the intersection of embedded systems, artificial intelligence, and cloud computing.</p>
             <div class="hero-actions">

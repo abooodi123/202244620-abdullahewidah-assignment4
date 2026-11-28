@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Page not found | Abdullah Ewidah</title>
+    <meta name="robots" content="noindex" />
+    <!-- GitHub Pages shows this page for any missing address, even nested ones,
+         so it is self-contained: inline styles, and absolute links home. -->
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f5f6f3;
+        --surface: #ffffff;
+        --ink: #192b27;
+        --muted: #55635e;
+        --line: #d8dfd8;
+        --accent: #0e7659;
+        --on-accent: #ffffff;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101b19;
+          --surface: #172523;
+          --ink: #eff7f1;
+          --muted: #a9bdb3;
+          --line: #2c3d39;
+          --accent: #8ee0b1;
+          --on-accent: #0d1a16;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 1.5rem;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+        line-height: 1.6;
+      }
+
+      main {
+        width: min(34rem, 100%);
+        padding: 2.5rem 2rem;
+        border: 1px solid var(--line);
+        border-radius: 0.75rem;
+        background: var(--surface);
+        text-align: center;
+      }
+
+      .code {
+        margin: 0;
+        color: var(--accent);
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.15em;
+      }
+
+      h1 {
+        margin: 0.6rem 0 0.8rem;
+        font-size: clamp(2rem, 7vw, 2.8rem);
+        line-height: 1.1;
+        letter-spacing: -0.04em;
+      }
+
+      p {
+        color: var(--muted);
+      }
+
+      .links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.6rem;
+        margin: 1.6rem 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      a {
+        display: inline-block;
+        padding: 0.6rem 1rem;
+        border: 1px solid var(--line);
+        border-radius: 0.45rem;
+        color: var(--ink);
+        font-weight: 700;
+        text-decoration: none;
+      }
+
+      a:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      a.primary {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--on-accent);
+      }
+
+      a:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="code">ERROR 404</p>
+      <h1>This page could not be found.</h1>
+      <p>The link may be old or mistyped. Everything on my portfolio lives on one page, so these will get you back on track:</p>
+      <ul class="links">
+        <li><a class="primary" href="https://abooodi123.github.io/202244620-abdullahewidah-assignment4/">Go to the home page</a></li>
+        <li><a href="https://abooodi123.github.io/202244620-abdullahewidah-assignment4/#projects">Projects</a></li>
+        <li><a href="https://abooodi123.github.io/202244620-abdullahewidah-assignment4/#lab">Lab</a></li>
+        <li><a href="https://abooodi123.github.io/202244620-abdullahewidah-assignment4/#contact">Contact</a></li>
+      </ul>
+    </main>
+  </body>
+</html>

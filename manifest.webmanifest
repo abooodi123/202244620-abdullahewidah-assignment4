@@ -1,0 +1,16 @@
+{
+  "name": "Abdullah Ewidah | Computer Engineer",
+  "short_name": "Abdullah E.",
+  "description": "Portfolio of Abdullah Mohammed Ewidah: embedded systems, AI, and IoT projects, with a live digital twin lab.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6f3",
+  "theme_color": "#0e7659",
+  "lang": "en",
+  "icons": [
+    { "src": "assets/images/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/images/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/images/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1141,6 +1141,16 @@ h1 em {
     padding-top: 4.5rem;
   }
 
+  /* On phones the greeting gets its own line, so the line count (and the
+     heading's position) is the same for "Hello" and "Good afternoon, Sara". */
+  #greeting {
+    flex-basis: calc(100% - 1.2rem);
+  }
+
+  #greeting::after {
+    content: none;
+  }
+
   .hero-grid {
     grid-template-columns: 1fr;
     gap: 3rem;
@@ -3219,6 +3229,20 @@ h1 em {
 /* Hero entrance: copy rises in line by line, the visual fades in after. */
 .js .hero-copy > * {
   animation: rise-in 0.8s var(--ease) both;
+}
+
+/* The heading and intro are the page's largest content. Browsers ignore
+   invisible (opacity 0) elements when timing the largest paint, so these two
+   only slide up, without fading, and count from the very first frame. */
+.js .hero-copy > h1,
+.js .hero-copy > .hero-intro {
+  animation-name: slide-up;
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(18px);
+  }
 }
 
 .js .hero-copy > :nth-child(2) {

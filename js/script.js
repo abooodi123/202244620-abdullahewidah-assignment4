@@ -396,8 +396,8 @@ function initGreeting() {
   const clock = $("#dhahran-time");
 
   // The greeting follows the visitor's clock and name; the time line shows mine.
+  // The HTML starts with "Hello", so the line already has its height before this runs.
   store.subscribe("visitorName", (name) => (greeting.textContent = getGreeting(new Date().getHours(), name)), { now: true });
-  greeting.hidden = false;
 
   const dhahranTime = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit" });
   const updateClock = () => {
@@ -2401,9 +2401,25 @@ function initCommandPalette() {
   openButton.hidden = false;
 }
 
+/* ---------- Offline support (service worker) ---------- */
+
+function initOfflineSupport() {
+  // Service workers only run on http(s), so opening index.html as a file skips this.
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    // Register after the page has loaded, so it never competes with first paint.
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch((error) => console.warn("Offline support is unavailable:", error));
+    });
+  }
+
+  // Tell visitors what still works when the connection drops, and when it is back.
+  window.addEventListener("offline", () => showToast("You’re offline. Saved pages and data still work; live data returns when you reconnect.", "error"));
+  window.addEventListener("online", () => showToast("Back online. Live data is refreshing."));
+}
+
 /* ---------- Start ---------- */
 
-[initTheme, initNavigation, initGreeting, initWeather, initTimers, initPersonalize, initAboutTabs, initProjectExplorer, initTwinLab, initGitHubRepos, initCopyEmail, initContactForm, initCommandPalette, initScrollEffects, initFooterYear].forEach((init) => {
+[initTheme, initNavigation, initGreeting, initWeather, initTimers, initPersonalize, initAboutTabs, initProjectExplorer, initTwinLab, initGitHubRepos, initCopyEmail, initContactForm, initCommandPalette, initOfflineSupport, initScrollEffects, initFooterYear].forEach((init) => {
   try {
     init();
   } catch (error) {
