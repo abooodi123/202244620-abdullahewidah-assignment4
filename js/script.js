@@ -210,6 +210,7 @@ const STATE_SCHEMA = {
   projectView: { key: "portfolio-project-view", fallback: "all", format: "text", isValid: isOneOf("all", "beginner", "advanced") },
   tempUnit: { key: "portfolio-temp-unit", fallback: "celsius", format: "text", isValid: isOneOf("celsius", "fahrenheit") },
   visits: { key: "portfolio-visits", fallback: 0, format: "json", isValid: (value) => Number.isInteger(value) && value >= 0 },
+  recentCommands: { key: "portfolio-recent-commands", fallback: [], format: "json", isValid: (value) => Array.isArray(value) && value.length <= 5 && value.every((id) => typeof id === "string") },
 };
 
 // A tiny publish/subscribe store. Features read values with get(), change them
@@ -2186,9 +2187,223 @@ function initContactForm() {
   updateChecklist();
 }
 
+/* ---------- Command palette (Ctrl+K / ⌘K) ---------- */
+
+// Fuzzy match: every query letter must appear in order. Letters next to each
+// other and at the start of a word score higher; -1 means no match.
+function fuzzyScore(query, text) {
+  let score = 0;
+  let from = 0;
+  let previous = -2;
+  for (const letter of query) {
+    const found = text.indexOf(letter, from);
+    if (found === -1) return -1;
+    score += found === previous + 1 ? 3 : 1;
+    if (found === 0 || text[found - 1] === " ") score += 2;
+    previous = found;
+    from = found + 1;
+  }
+  return score - text.length * 0.01; // Shorter labels win ties.
+}
+
+// Scrolls to a section and moves focus to its heading, like following a link.
+function goToSection(id) {
+  const section = document.getElementById(id);
+  const heading = $("h2", section) || section;
+  section.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  heading.setAttribute("tabindex", "-1");
+  heading.focus({ preventScroll: true });
+  try {
+    history.replaceState(null, "", `#${id}`);
+  } catch {
+    // Some browsers block history changes for local files; scrolling still worked.
+  }
+}
+
+const isSectionHidden = (id) => store.get("hiddenSections").includes(id);
+
+// Runs a project-level change and shows the result.
+function showProjectsFor(view) {
+  store.set("projectView", view);
+  goToSection("projects");
+}
+
+// Every action, with extra words people might type. `when` hides actions that
+// make no sense right now (for example "Sign out" when nobody is signed in).
+function paletteCommands() {
+  const theme = document.documentElement.dataset.theme;
+  const name = store.get("visitorName");
+  const view = store.get("projectView");
+  const unit = store.get("tempUnit");
+  const labPlaying = Boolean(twinLab) && twinLab.isPlaying();
+  const go = (id, label, keywords) => ({ id: `go-${id}`, group: "Go to", label, keywords, when: !isSectionHidden(id), run: () => goToSection(id) });
+  const link = (id, label, keywords, url) => ({ id, group: "Links", label, keywords, run: () => window.open(url, "_blank", "noopener") });
+
+  return [
+    go("about", "About me", "skills education background"),
+    go("projects", "Projects", "work portfolio yolo gesture"),
+    go("lab", "Lab: digital twin simulator", "demo vibration motor"),
+    go("github", "GitHub repositories", "code repos"),
+    go("contact", "Contact form", "email message hire"),
+    {
+      id: "theme",
+      group: "Actions",
+      label: theme === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      keywords: "theme mode colors night day",
+      run: () => store.set("theme", theme === "dark" ? "light" : "dark"),
+    },
+    { id: "theme-system", group: "Actions", label: "Match my device’s theme", keywords: "theme system auto", when: store.get("theme") !== "system", run: () => store.set("theme", "system") },
+    { id: "sign-in", group: "Actions", label: "Sign in with my name", keywords: "login personalize greet", when: !name, run: () => $("#prefs-open").click() },
+    {
+      id: "sign-out",
+      group: "Actions",
+      label: `Sign out (${name})`,
+      keywords: "logout forget",
+      when: Boolean(name),
+      run: () => {
+        store.reset("visitorName");
+        showToast("Signed out. Your name was removed from this browser.");
+      },
+    },
+    { id: "view-beginner", group: "Actions", label: "Show projects for beginners", keywords: "level easy simple", when: view !== "beginner", run: () => showProjectsFor("beginner") },
+    { id: "view-advanced", group: "Actions", label: "Show projects for advanced readers", keywords: "level technical expert", when: view !== "advanced", run: () => showProjectsFor("advanced") },
+    { id: "view-all", group: "Actions", label: "Show every project", keywords: "level everyone all", when: view !== "all", run: () => showProjectsFor("all") },
+    {
+      id: "unit",
+      group: "Actions",
+      label: unit === "celsius" ? "Show temperatures in °F" : "Show temperatures in °C",
+      keywords: "weather fahrenheit celsius units",
+      when: !isSectionHidden("weather"),
+      run: () => store.set("tempUnit", unit === "celsius" ? "fahrenheit" : "celsius"),
+    },
+    {
+      id: "lab-fault",
+      group: "Actions",
+      label: "Break the motor: inject bearing wear",
+      keywords: "lab fault simulator demo twin",
+      when: Boolean(twinLab),
+      run: () => {
+        goToSection("lab");
+        twinLab.setPlaying(true);
+        twinLab.setFault("bearing");
+      },
+    },
+    { id: "lab-play", group: "Actions", label: labPlaying ? "Pause the simulator" : "Resume the simulator", keywords: "lab stop start play", when: Boolean(twinLab), run: () => twinLab.setPlaying(!labPlaying) },
+    {
+      id: "copy-email",
+      group: "Actions",
+      label: "Copy my email address",
+      keywords: "contact clipboard mail",
+      run: async () => {
+        const copied = await copyText(CONTACT.email);
+        showToast(copied ? "Email address copied to your clipboard." : "Couldn’t copy automatically. The address is in the Contact section.", copied ? "success" : "error");
+      },
+    },
+    link("open-github", "Open my GitHub profile", "code external", "https://github.com/abooodi123"),
+    link("open-linkedin", "Open my LinkedIn profile", "cv resume external", "https://www.linkedin.com/in/abdullah-ewidah-0a548b329/"),
+    link("open-source", "View this website’s source code", "repository github code", "https://github.com/abooodi123/202244620-abdullahewidah-assignment4"),
+  ].filter((command) => command.when !== false);
+}
+
+function initCommandPalette() {
+  const dialog = $("#palette");
+  const openButton = $("#palette-open");
+  if (typeof dialog.showModal !== "function") return;
+
+  const input = $("#palette-input");
+  const list = $("#palette-list");
+  const empty = $("#palette-empty");
+  let shown = []; // The commands currently listed, in order.
+  let active = 0;
+
+  // Empty query: recent actions first, then everything by group.
+  // Typed query: fuzzy matches on the label (or, slightly lower, the keywords), best first.
+  function filter(query) {
+    const commands = paletteCommands();
+    const typed = normalizeText(query).replace(/ /g, "");
+    if (!typed) {
+      const recent = store.get("recentCommands").map((id) => commands.find((command) => command.id === id)).filter(Boolean);
+      return [...recent.map((command) => ({ ...command, group: "Recent" })), ...commands.filter((command) => !recent.includes(command))];
+    }
+    return commands
+      .map((command) => ({ command, score: Math.max(fuzzyScore(typed, normalizeText(command.label)), fuzzyScore(typed, normalizeText(command.keywords || "")) - 1) }))
+      .filter(({ score }) => score >= 0)
+      .sort((a, b) => b.score - a.score)
+      .map(({ command }) => command);
+  }
+
+  function setActive(index) {
+    if (!shown.length) return;
+    active = (index + shown.length) % shown.length;
+    $$('[role="option"]', list).forEach((option, i) => option.setAttribute("aria-selected", String(i === active)));
+    const option = document.getElementById(`palette-option-${active}`);
+    input.setAttribute("aria-activedescendant", option.id);
+    option.scrollIntoView({ block: "nearest" });
+  }
+
+  function render() {
+    shown = filter(input.value);
+    list.textContent = "";
+    let lastGroup = "";
+    shown.forEach((command, index) => {
+      // Group headings are visual separators; each option also shows its group.
+      if (command.group !== lastGroup && !input.value.trim()) {
+        list.append(createElement("li", { className: "palette-group", text: command.group, attrs: { role: "presentation" } }));
+        lastGroup = command.group;
+      }
+      const option = createElement("li", { className: "palette-option", attrs: { id: `palette-option-${index}`, role: "option", "aria-selected": "false" } }, [
+        createElement("span", { text: command.label }),
+        createElement("span", { className: "palette-tag", text: command.group }),
+      ]);
+      option.addEventListener("mousemove", () => active !== index && setActive(index));
+      option.addEventListener("click", () => run(command));
+      list.append(option);
+    });
+    empty.hidden = shown.length > 0;
+    if (shown.length) setActive(0);
+    else input.removeAttribute("aria-activedescendant");
+  }
+
+  function run(command) {
+    store.set("recentCommands", [command.id, ...store.get("recentCommands").filter((id) => id !== command.id)].slice(0, 3));
+    dialog.close();
+    command.run(); // After closing, so any focus change lands on the page.
+  }
+
+  function open() {
+    if (dialog.open) return;
+    input.value = "";
+    render();
+    dialog.showModal();
+    input.focus();
+  }
+
+  input.addEventListener("input", render);
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive(active + (event.key === "ArrowDown" ? 1 : -1));
+    } else if (event.key === "Enter" && shown[active]) {
+      event.preventDefault();
+      run(shown[active]);
+    }
+  });
+
+  // Ctrl+K (⌘K on a Mac) opens the palette from anywhere, even inside a text field.
+  document.addEventListener("keydown", (event) => {
+    if (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey) && !event.altKey) {
+      event.preventDefault();
+      open();
+    }
+  });
+  openButton.addEventListener("click", open);
+  dialog.addEventListener("click", (event) => event.target === dialog && dialog.close());
+  openButton.hidden = false;
+}
+
 /* ---------- Start ---------- */
 
-[initTheme, initNavigation, initGreeting, initWeather, initTimers, initPersonalize, initAboutTabs, initProjectExplorer, initTwinLab, initGitHubRepos, initCopyEmail, initContactForm, initScrollEffects, initFooterYear].forEach((init) => {
+[initTheme, initNavigation, initGreeting, initWeather, initTimers, initPersonalize, initAboutTabs, initProjectExplorer, initTwinLab, initGitHubRepos, initCopyEmail, initContactForm, initCommandPalette, initScrollEffects, initFooterYear].forEach((init) => {
   try {
     init();
   } catch (error) {
