@@ -53,6 +53,11 @@
         </nav>
 
         <div class="header-actions">
+          <!-- Opens the command palette (also Ctrl+K or ⌘K). -->
+          <button class="icon-button" id="palette-open" type="button" aria-haspopup="dialog" aria-controls="palette" aria-keyshortcuts="Control+K Meta+K" title="Quick actions (Ctrl+K)" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6V5a3 3 0 1 0-3 3h1m2-2v12m0-12h6M9 18v1a3 3 0 1 1-3-3h1m2 2h6m0 0v1a3 3 0 1 0 3-3h-1m-2 2V6m0 0V5a3 3 0 1 1 3 3h-1" /></svg>
+            <span class="visually-hidden">Quick actions</span>
+          </button>
           <!-- Opens the Personalize dialog. Shows the visitor's initial once they sign in. -->
           <button class="icon-button profile-button" id="prefs-open" type="button" aria-haspopup="dialog" aria-controls="prefs-dialog" title="Personalize" hidden>
             <svg class="icon icon-user" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
@@ -645,6 +650,18 @@
           <button class="button button-primary" type="button" id="prefs-done">Done</button>
         </div>
       </div>
+    </dialog>
+
+    <!-- Command palette: search every action on the site (see initCommandPalette in script.js). -->
+    <dialog class="palette" id="palette" aria-label="Quick actions">
+      <div class="palette-search">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input id="palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-label="Search actions" placeholder="Type an action, e.g. “dark” or “lab”" autocomplete="off" spellcheck="false" />
+        <kbd>Esc</kbd>
+      </div>
+      <ul class="palette-list" id="palette-list" role="listbox" aria-label="Actions"></ul>
+      <p class="palette-empty" id="palette-empty" hidden>No matching action. Try “theme”, “lab”, or “email”.</p>
+      <p class="palette-hint" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>Enter</kbd> run · <kbd>Esc</kbd> close</p>
     </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
