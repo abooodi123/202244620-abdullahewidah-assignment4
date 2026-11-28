@@ -43,6 +43,9 @@ const LAYOUTS = [
   { name: "phone", context: (browserName) => (browserName === "Firefox" ? { viewport: { width: 390, height: 844 }, hasTouch: true } : { ...devices["iPhone 13"] }) },
 ];
 
+// Playwright's keyboard shortcuts use the platform's modifier key.
+const browserIsMac = process.platform === "darwin";
+
 async function checkSite(page, base, check, layout, screenshotName) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -91,6 +94,22 @@ async function checkSite(page, base, check, layout, screenshotName) {
   check("Beginner + Newest first", JSON.stringify(visible) === JSON.stringify(["project-portfolio", "project-gesture"]));
   check("plain-words shown", await page.isVisible("#project-gesture .plain-words"));
 
+  // Lab: inject a fault and wait for the detector (it confirms over 0.5 s).
+  await page.locator("#lab").scrollIntoViewIfNeeded();
+  await page.click('input[name="lab-fault"][value="imbalance"] + span');
+  await page.waitForFunction(() => document.querySelector("#lab-health").dataset.state === "fault", null, { timeout: 6000 }).catch(() => {});
+  check("Lab detects an injected fault", (await page.getAttribute("#lab-health", "data-state")) === "fault");
+  check("Lab canvas draws", await page.evaluate(() => document.querySelector("#lab-canvas").width > 0));
+
+  // Command palette: open, search, run.
+  if (layout === "phone") await page.click("#palette-open");
+  else await page.keyboard.press(browserIsMac ? "Meta+k" : "Control+k");
+  await page.fill("#palette-input", "light theme");
+  const paletteOpen = await page.evaluate(() => document.querySelector("#palette").open);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(500);
+  check("command palette opens and runs an action", paletteOpen && (await page.getAttribute("html", "data-theme")) === "light");
+
   // Contact form rules.
   await page.locator("#contact").scrollIntoViewIfNeeded();
   await page.selectOption("#topic", "Internship or job opportunity");
@@ -120,7 +139,8 @@ async function checkSite(page, base, check, layout, screenshotName) {
   for (const browserInfo of BROWSERS) {
     let browser;
     try {
-      browser = await browserInfo.type.launch(browserInfo.options);
+      // Browsers occasionally fail to start on a busy machine, so try twice.
+      browser = await browserInfo.type.launch(browserInfo.options).catch(() => browserInfo.type.launch(browserInfo.options));
     } catch (error) {
       console.log(`SKIP ${browserInfo.name}: not installed (${error.message.split("\n")[0]})`);
       summary.push(`${browserInfo.name}: skipped`);
@@ -129,7 +149,9 @@ async function checkSite(page, base, check, layout, screenshotName) {
     const version = browser.version();
     for (const layout of LAYOUTS) {
       const options = typeof layout.context === "function" ? layout.context(browserInfo.name) : layout.context;
-      const context = await browser.newContext(options);
+      // Service workers are blocked here because Playwright cannot simulate the
+      // APIs for requests a service worker sends (pwa.test.js covers the worker).
+      const context = await browser.newContext({ ...options, serviceWorkers: "block" });
       const page = await context.newPage();
       let passed = 0;
       let failedHere = 0;
@@ -147,6 +169,18 @@ async function checkSite(page, base, check, layout, screenshotName) {
       summary.push(`${browserInfo.name} ${version} (${layout.name}): ${passed} passed, ${failedHere} failed`);
       await context.close();
     }
+    // Offline support: the service worker registers and takes control (real network, no mocks).
+    const swContext = await browser.newContext();
+    const swPage = await swContext.newPage();
+    await swPage.goto(base);
+    const swReady = await swPage
+      .evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise((resolve) => setTimeout(() => resolve(false), 8000))]))
+      .catch(() => false);
+    const swLine = `${swReady ? "PASS" : "FAIL"} [${browserInfo.name}] service worker registers (offline support)`;
+    console.log(swLine);
+    if (!swReady) failed += 1;
+    summary.push(`${browserInfo.name}: service worker ${swReady ? "registered" : "did not register"}`);
+    await swContext.close();
     await browser.close();
   }
 
