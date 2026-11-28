@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Abdullah Ewidah — Personal Web Application (SWE 363 Assignment 4)</title>
+    <!-- Source of slides.pdf. Each <section> is one 16:9 slide (1280 × 720).
+         Rebuild the PDF from the tests folder: npm run slides -->
+    <style>
+      @page {
+        size: 1280px 720px;
+        margin: 0;
+      }
+
+      :root {
+        --bg: #f5f6f3;
+        --surface: #ffffff;
+        --ink: #192b27;
+        --muted: #55635e;
+        --line: #d8dfd8;
+        --accent: #0e7659;
+        --accent-soft: #e1efe8;
+        --dark: #101b19;
+        --dark-ink: #eff7f1;
+        --mint: #8ee0b1;
+        --warn: #8f5300;
+        --danger: #b42318;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        background: #cfd6d1;
+        font-family: "Segoe UI", Inter, system-ui, -apple-system, Roboto, Arial, sans-serif;
+        color: var(--ink);
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .slide {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 1280px;
+        height: 720px;
+        margin: 0 auto 24px;
+        padding: 64px 80px 56px;
+        overflow: hidden;
+        background: var(--bg);
+        page-break-after: always;
+        break-after: page;
+      }
+
+      @media print {
+        body {
+          background: none;
+        }
+
+        .slide {
+          margin: 0;
+        }
+      }
+
+      .slide.dark {
+        background: var(--dark);
+        color: var(--dark-ink);
+      }
+
+      .kicker {
+        margin: 0 0 14px;
+        color: var(--accent);
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      .dark .kicker {
+        color: var(--mint);
+      }
+
+      h1,
+      h2 {
+        margin: 0;
+        letter-spacing: -0.035em;
+        line-height: 1.08;
+      }
+
+      h1 {
+        font-size: 76px;
+      }
+
+      h2 {
+        font-size: 46px;
+        margin-bottom: 28px;
+      }
+
+      h1 em,
+      h2 em {
+        font-style: normal;
+        color: var(--accent);
+      }
+
+      .dark h1 em,
+      .dark h2 em {
+        color: var(--mint);
+      }
+
+      h3 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        letter-spacing: -0.02em;
+      }
+
+      p,
+      li {
+        font-size: 21px;
+        line-height: 1.45;
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+
+      .dark .muted {
+        color: #a9bdb3;
+      }
+
+      ul {
+        margin: 0;
+        padding-left: 1.1em;
+      }
+
+      li + li {
+        margin-top: 8px;
+      }
+
+      li::marker {
+        color: var(--accent);
+      }
+
+      .footer {
+        position: absolute;
+        left: 80px;
+        right: 80px;
+        bottom: 24px;
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .dark .footer {
+        color: #7f948a;
+      }
+
+      .cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 40px;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .cols.wide-left {
+        grid-template-columns: 1.25fr 1fr;
+      }
+
+      .card {
+        padding: 22px 24px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface);
+      }
+
+      .cols > .card {
+        align-self: start;
+      }
+
+      .card p,
+      .card li {
+        margin: 0;
+        font-size: 17px;
+        color: var(--muted);
+      }
+
+      .dark .card {
+        border-color: #2c3d39;
+        background: #172523;
+      }
+
+      .dark .card p {
+        color: #a9bdb3;
+      }
+
+      .grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+
+      .shot {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: 0 20px 50px rgba(25, 43, 39, 0.16);
+      }
+
+      .tag {
+        display: inline-block;
+        margin-bottom: 10px;
+        padding: 3px 10px;
+        border-radius: 100px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .tag.warn {
+        background: #fbeedb;
+        color: var(--warn);
+      }
+
+      .tag.plan {
+        background: #e6eaf6;
+        color: #33438a;
+      }
+
+      .stat {
+        font-size: 54px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1;
+        color: var(--accent);
+      }
+
+      .dark .stat {
+        color: var(--mint);
+      }
+
+      /* Title slide */
+      .title-slide {
+        justify-content: center;
+      }
+
+      .title-slide .who {
+        margin-top: 36px;
+        font-size: 24px;
+      }
+
+      .title-slide .url {
+        margin-top: 8px;
+        color: var(--mint);
+        font-size: 20px;
+        font-weight: 700;
+      }
+
+      .orb {
+        position: absolute;
+        right: -120px;
+        top: 90px;
+        width: 560px;
+        height: 560px;
+        border: 1px solid #2c3d39;
+        border-radius: 50%;
+        background: radial-gradient(circle at 45% 42%, #172523 0 30%, #1c3b31 31% 100%);
+      }
+
+      .orb::after {
+        content: "AE";
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        color: var(--dark-ink);
+        font-size: 120px;
+        font-weight: 900;
+        letter-spacing: -0.08em;
+      }
+
+      /* Timeline */
+      .timeline {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+        margin-top: 10px;
+      }
+
+      .step {
+        position: relative;
+        padding: 22px;
+        border-top: 5px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+
+      .step.now {
+        border-top-color: var(--accent);
+        box-shadow: 0 16px 40px rgba(14, 118, 89, 0.18);
+      }
+
+      .step .num {
+        color: var(--accent);
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+      }
+
+      .step h3 {
+        margin-top: 6px;
+      }
+
+      .step li {
+        font-size: 16px;
+        color: var(--muted);
+      }
+
+      /* Architecture diagram */
+      .arch {
+        display: grid;
+        grid-template-columns: 1fr 1.7fr 1fr;
+        gap: 22px;
+        align-items: start;
+      }
+
+      .box {
+        padding: 16px 18px;
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+        font-size: 16px;
+      }
+
+      .box b {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 17px;
+      }
+
+      .box.core {
+        border-color: var(--accent);
+      }
+
+      .box.ext {
+        border-style: dashed;
+      }
+
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .layer {
+        padding: 10px 14px;
+        border-radius: 9px;
+        background: var(--accent-soft);
+        font-size: 15px;
+      }
+
+      .layer b {
+        display: inline;
+        color: var(--accent);
+      }
+
+      .arrow {
+        color: var(--accent);
+        font-size: 15px;
+        font-weight: 700;
+        text-align: center;
+      }
+
+      .callout {
+        margin-top: auto;
+        padding: 14px 18px;
+        border-left: 4px solid var(--accent);
+        border-radius: 0 10px 10px 0;
+        background: var(--accent-soft);
+        font-size: 18px;
+      }
+
+      .dark .callout {
+        background: #1d3a2f;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 1. Title -->
+    <section class="slide dark title-slide">
+      <div class="orb" aria-hidden="true"></div>
+      <p class="kicker">SWE 363 · Assignment 4 · Personal Web Application</p>
+      <h1>Engineering ideas<br />into <em>working systems.</em></h1>
+      <p class="who">Abdullah Mohammed Ewidah · 202244620<br /><span class="muted">Computer Engineering, KFUPM</span></p>
+      <p class="url">abooodi123.github.io/202244620-abdullahewidah-assignment4</p>
+    </section>
+
+    <!-- 2. Introduction -->
+    <section class="slide">
+      <p class="kicker">Introduction</p>
+      <h2>One place that shows <em>what I can build.</em></h2>
+      <div class="cols">
+        <div>
+          <h3>Overview and objectives</h3>
+          <ul>
+            <li>A personal portfolio web app, deployed and public</li>
+            <li>Shows my projects in embedded systems, AI, and IoT</li>
+            <li>Brings every course concept into one polished product</li>
+            <li>Plain HTML, CSS, and JavaScript: no frameworks</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Why I built it this way</h3>
+          <ul>
+            <li>A CV lists projects; a website can <b>demonstrate</b> them</li>
+            <li>My senior design is a digital twin, so the site has a live, hands-on version of the idea</li>
+            <li>I wanted something I keep using after the course</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>Abdullah Ewidah · Personal Web Application</span><span>2</span></div>
+    </section>
+
+    <!-- 3. Journey -->
+    <section class="slide">
+      <p class="kicker">Four assignments, one application</p>
+      <h2>Each step built on the last.</h2>
+      <div class="timeline">
+        <div class="step">
+          <span class="num">A1</span>
+          <h3>Static site</h3>
+          <ul><li>Three project cards</li><li>Light and dark theme</li></ul>
+        </div>
+        <div class="step">
+          <span class="num">A2</span>
+          <h3>Interactive</h3>
+          <ul><li>Search and filters</li><li>GitHub API</li><li>Form validation</li></ul>
+        </div>
+        <div class="step">
+          <span class="num">A3</span>
+          <h3>Advanced logic</h3>
+          <ul><li>State store, sign-in</li><li>Weather API</li><li>Levels, timers, rules</li></ul>
+        </div>
+        <div class="step now">
+          <span class="num">A4 · NOW</span>
+          <h3>Finished product</h3>
+          <ul><li>Digital twin lab</li><li>Command palette</li><li>Installable, offline</li></ul>
+        </div>
+      </div>
+      <p class="callout">The first commit of each assignment is an unchanged copy of the previous one, so <b>git diff</b> shows exactly what every assignment added.</p>
+      <div class="footer"><span>Abdullah Ewidah · Personal Web Application</span><span>3</span></div>
+    </section>
+
+    <!-- 4. Features -->
+    <section class="slide">
+      <p class="kicker">Technical demonstration · features</p>
+      <h2>What a visitor can do.</h2>
+      <div class="grid-4">
+        <div class="card"><h3>🔬 Lab</h3><p>Break a simulated motor and watch a detector diagnose it.</p></div>
+        <div class="card"><h3>⌘ Quick actions</h3><p>Ctrl+K searches every action on the site.</p></div>
+        <div class="card"><h3>📂 Projects</h3><p>Filter by level, area, and search; sort by date.</p></div>
+        <div class="card"><h3>🌐 Two live APIs</h3><p>GitHub repositories and Dhahran weather, with clear errors.</p></div>
+        <div class="card"><h3>👤 Personalize</h3><p>Sign in by name, pick a theme, hide sections.</p></div>
+        <div class="card"><h3>⏱ Timers</h3><p>Graduation countdown, time on page, visit count.</p></div>
+        <div class="card"><h3>✉️ Smart form</h3><p>Conditional fields, typo hints, live checklist.</p></div>
+        <div class="card"><h3>📶 Offline</h3><p>Installable app; works without a connection.</p></div>
+      </div>
+      <p class="callout">Responsive from 320 px phones to desktops · light and dark · keyboard and screen-reader friendly.</p>
+      <div class="footer"><span>Abdullah Ewidah · Personal Web Application</span><span>4</span></div>
+    </section>
+
+    <!-- 5. Lab -->
+    <section class="slide">
+      <p class="kicker">Live demo · highlight</p>
+      <h2>A digital twin <em>in the browser.</em></h2>
+      <div class="cols wide-left">
+        <img class="shot" src="images/lab.webp" alt="The Lab detecting bearing wear" />
+        <div>
+          <ul>
+            <li>A motor's vibration simulated at <b>1,000 samples per second</b></li>
+            <li>Inject <b>imbalance, bearing wear, or looseness</b> at any severity</li>
+            <li>The detector measures RMS, crest factor, and the 1×, 2×, 3× frequencies with the <b>Goertzel algorithm</b></li>
+            <li>It explains the cause, scores health 0–100, and reports how fast it noticed</li>
+          </ul>
+          <p class="muted" style="font-size: 16px">A simplified simulation to explain my senior design idea, not its real model or data.</p>
+        </div>
+      </div>
+      <div class="footer"><span>Abdullah Ewidah · Personal Web Application</span><span>5</span></div>
+    </section>
+
+    <!-- 6. Palette + personalization -->
+    <section class="slide">
+      <p class="kicker">Live demo · usability</p>
+      <h2>Fast for experts, <em>friendly for everyone.</em></h2>
+      <div class="cols wide-left">
+        <img class="shot" src="images/palette.webp" alt="The command palette open over the home page" />
+        <div>
+          <ul>
+            <li><b>Ctrl+K</b> opens quick actions, with fuzzy search and arrow keys</li>
+            <li>Actions adapt: “Sign out” appears only when signed in</li>
+            <li>Recent actions are remembered</li>
+            <li>Sign-in greets you by name across visits and fills the contact form</li>
+            <li>Settings stay in sync across open tabs</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>Abdullah Ewidah · Personal Web Application</span><span>6</span></div>
+    </section>
+
+    <!-- 7. Architecture -->
+    <section class="slide">
+      <p class="kicker">Technical architecture</p>
+      <h2>Small, layered, no dependencies.</h2>
+      <div class="arch">
+        <div class="stack">
+          <div class="box"><b>index.html</b>Content readable without JavaScript</div>
+          <div class="box"><b>styles.css</b>Design tokens, two themes, responsive</div>
+          <div class="box"><b>sw.js + manifest</b>Offline cache, installable app</div>
+        </div>
+        <div class="box core stack">
+          <b>script.js: one file, layered</b>
+          <div class="layer"><b>Features</b> · Lab · Palette · Projects · Weather · GitHub · Form · Timers · Personalize</div>
+          <div class="arrow">↑ subscribe and render · ↓ store.set()</div>
+          <div class="layer"><b>State store</b> · schema, validation, subscriptions, tab sync</div>
+          <div class="layer"><b>Shared helpers</b> · fetchJson (timeouts, error kinds) · createApiCache · createTicker</div>
+          <div class="layer"><b>Safe storage</b> · localStorage and sessionStorage that never crash</div>
+        </div>
+        <div class="stack">
+          <div class="box ext"><b>GitHub REST API</b>Public repositories, 30-min cache</div>
+          <div class="box ext"><b>Open-Meteo API</b>Live Dhahran weather, 15-min cache</div>
+          <div class="box ext"><b>GitHub Pages</b>Free, HTTPS hosting</div>
+        </div>
+      </div>
+      <div class="footer"><span>Abdullah Ewidah · Personal Web Application</span><span>7</span></div>
+    </section>
+
+    <!-- 8. AI integration -->
+    <section class="slide dark">
+      <p class="kicker">AI integration highlights</p>
+      <h2>AI wrote fast. <em>Tests decided what shipped.</em></h2>
+      <div class="cols">
+        <div>
+          <ul>
+            <li><b>Claude Code</b> (Claude Opus 5.5) in VS Code: planning, code, tests, docs</li>
+            <li>Every feature passed its own test suite and <b>all earlier ones</b> before merging</li>
+            <li>Lighthouse and four browsers checked every claim</li>
+            <li>All AI use declared: report, <code>Assisted-by</code> commits, full conversation</li>
+          </ul>
+        </div>
+        <div class="grid-3" style="grid-template-columns: 1fr 1fr; align-content: start">
+          <div class="card"><div class="stat">250</div><p>in-page checks</p></div>
+          <div class="card"><div class="stat">144</div><p>cross-browser checks</p></div>
+          <div class="card"><div class="stat">4</div><p>browser engines</p></div>
+          <div class="card"><div class="stat">9</div><p>real bugs caught by tests and Lighthouse (A3 + A4)</p></div>
+        </div>
+      </div>
+      <div class="footer"><span>Abdullah Ewidah · Personal Web Application</span><span>8</span></div>
+    </section>
+
+    <!-- 9. Challenges resolved -->
+    <section class="slide">
+      <p class="kicker">Technical deep dive · resolved</p>
+      <h2>Hardest problems, <em>solved.</em></h2>
+      <div class="grid-3">
+        <div class="card">
+          <span class="tag">Performance</span>
+          <h3>The invisible headline</h3>
+          <p>The heading faded in from opacity 0, so browsers timed the weather text instead. LCP 3.2 s. Sliding without fading: <b>2.1 s</b>, score 99.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Signal processing</span>
+          <h3>A detector that won’t flicker</h3>
+          <p>Near a threshold, sensor noise could flip the diagnosis back and forth. A new state must hold for <b>0.5 s</b> before it is reported.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Browsers</span>
+          <h3>Background tabs</h3>
+          <p>Syncing the theme to a hidden tab crashed the cross-fade. Transitions now run only in visible tabs.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Testing</span>
+          <h3>Testing December in November</h3>
+          <p>A simulated clock tests every phase of the graduation countdown, including its last second.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Offline</span>
+          <h3>Stale code after deploys</h3>
+          <p>Cache-first could pair new HTML with old JavaScript. The service worker is <b>network-first</b>.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Accessibility</span>
+          <h3>“7d19h25m”</h3>
+          <p>The countdown had no real spaces, so screen readers read it as one word. Found by a test, fixed.</p>
+        </div>
+      </div>
+      <div class="footer"><span>Abdullah Ewidah · Personal Web Application</span><span>9</span></div>
+    </section>
+
+    <!-- 10. Unresolved + future -->
+    <section class="slide">
+      <p class="kicker">Technical deep dive · open items</p>
+      <h2>What is not done yet.</h2>
+      <div class="cols">
+        <div class="card">
+          <span class="tag warn">Unresolved / not implemented</span>
+          <ul>
+            <li>No backend: the contact form opens the visitor's email app</li>
+            <li>“Sign in” is only a name in the browser, not a real account</li>
+            <li>The Lab is simulated; it is not connected to my real sensors</li>
+            <li>Safari was tested through its engine (WebKit), not on a real iPhone</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="tag plan">Planned for future work</span>
+          <ul>
+            <li>Stream live data from my senior-design rig into the Lab (MQTT over WebSockets)</li>
+            <li>A serverless endpoint so the form sends messages directly</li>
+            <li>An Arabic version with right-to-left layout</li>
+            <li>A page per project with photos and results</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>Abdullah Ewidah · Personal Web Application</span><span>10</span></div>
+    </section>
+
+    <!-- 11. Innovation + lessons -->
+    <section class="slide">
+      <p class="kicker">Innovation and lessons learned</p>
+      <h2>What I am proud of, <em>and what I learned.</em></h2>
+      <div class="cols">
+        <div>
+          <h3>Innovative solutions</h3>
+          <ul>
+            <li>Goertzel analysis: 3 frequencies, far cheaper than a full FFT</li>
+            <li>A small state store with sync across tabs, no framework</li>
+            <li>Context-aware command palette</li>
+            <li>Offline-first, installable portfolio</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Lessons learned</h3>
+          <ul>
+            <li>Measure first: Lighthouse found problems I could not see</li>
+            <li>Half the failing tests were wrong tests, so read every failure</li>
+            <li>Accessibility bugs hide in small details</li>
+            <li>AI is fastest when every claim must be proven</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>Abdullah Ewidah · Personal Web Application</span><span>11</span></div>
+    </section>
+
+    <!-- 12. Conclusion -->
+    <section class="slide dark">
+      <p class="kicker">Conclusion</p>
+      <h2>A finished app <em>I will keep improving.</em></h2>
+      <div class="grid-4">
+        <div class="card"><div class="stat">99</div><p>Lighthouse performance on mobile, 100 on desktop</p></div>
+        <div class="card"><div class="stat">100</div><p>accessibility, best practices, and SEO</p></div>
+        <div class="card"><div class="stat">394</div><p>automated checks, all passing</p></div>
+        <div class="card"><div class="stat">0</div><p>frameworks or runtime dependencies</p></div>
+      </div>
+      <p class="callout" style="margin-top: 36px">Next: live sensor data in the Lab, a real contact backend, and an Arabic version.</p>
+      <p style="margin: 24px 0 0; font-size: 20px">Try it: <b style="color: var(--mint)">abooodi123.github.io/202244620-abdullahewidah-assignment4</b> · press <b>Ctrl+K</b></p>
+      <div class="footer"><span>Thank you · Abdullah Mohammed Ewidah · 202244620</span><span>12</span></div>
+    </section>
+  </body>
+</html>
