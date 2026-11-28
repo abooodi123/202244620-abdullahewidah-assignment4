@@ -735,6 +735,305 @@ function initTimers() {
   store.subscribe("visitorName", renderVisits, { now: true });
 }
 
+/* ---------- Lab: a digital twin of a motor, simulated in the browser ---------- */
+
+const TWIN = {
+  sampleRate: 1000, // Samples per second, like a simple vibration sensor.
+  shaftHz: 25, // The motor turns at 1500 RPM.
+  bearingHz: 89, // A damaged outer race is struck about 3.57 times per turn.
+  windowSize: 1000, // One second of samples: 1×, 2×, and 3× land on exact frequency bins.
+  viewSize: 250, // The scope shows the last 0.25 s.
+  analyseEveryMs: 100,
+  confirmMs: 500, // A new diagnosis must hold this long before it is reported.
+};
+
+// How far each indicator is from healthy (0) to a clear fault (1).
+const TWIN_INDICATORS = {
+  imbalance: { healthy: 1, fault: 1.6 }, // 1× amplitude compared with the baseline
+  looseness: { healthy: 0.05, fault: 0.6 }, // (2× + 3×) / 1× amplitude
+  bearing: { healthy: 1.6, fault: 3.0 }, // crest factor: peak / RMS
+};
+
+// One sample of the simulated vibration (in g) at time t, for a fault and severity 0–1.
+function twinSample(t, fault, severity) {
+  const turn = 2 * Math.PI * TWIN.shaftHz * t;
+  const noise = (Math.random() * 2 - 1) * 0.06;
+  let value = Math.sin(turn);
+  if (fault === "imbalance") {
+    value *= 1 + 1.6 * severity; // Uneven mass: stronger vibration at shaft speed.
+  } else if (fault === "looseness") {
+    value += 0.9 * severity * Math.sin(2 * turn + 0.4) + 0.6 * severity * Math.sin(3 * turn + 1.1); // Harmonics.
+  } else if (fault === "bearing") {
+    const sinceImpact = (t * TWIN.bearingHz) % 1 / TWIN.bearingHz; // Seconds since the last impact.
+    value += 5.5 * severity * Math.exp(-sinceImpact * 400) * Math.sin(2 * Math.PI * 230 * sinceImpact); // Short ringing spikes.
+  }
+  return value + noise;
+}
+
+// Goertzel algorithm: the amplitude of a single frequency in a block of samples.
+// Much cheaper than a full FFT when only a few frequencies matter (here 3).
+function goertzelAmplitude(samples, frequency, sampleRate) {
+  const coeff = 2 * Math.cos((2 * Math.PI * frequency) / sampleRate);
+  let previous = 0;
+  let beforePrevious = 0;
+  for (let i = 0; i < samples.length; i += 1) {
+    const current = samples[i] + coeff * previous - beforePrevious;
+    beforePrevious = previous;
+    previous = current;
+  }
+  const power = previous * previous + beforePrevious * beforePrevious - coeff * previous * beforePrevious;
+  return (2 * Math.sqrt(Math.max(power, 0))) / samples.length;
+}
+
+// Measures one analysis window and decides what it most likely shows.
+function analyseVibration(samples) {
+  let sumSquares = 0;
+  let peak = 0;
+  for (let i = 0; i < samples.length; i += 1) {
+    sumSquares += samples[i] * samples[i];
+    peak = Math.max(peak, Math.abs(samples[i]));
+  }
+  const rms = Math.sqrt(sumSquares / samples.length);
+  const [h1, h2, h3] = [1, 2, 3].map((multiple) => goertzelAmplitude(samples, multiple * TWIN.shaftHz, TWIN.sampleRate));
+  const values = { imbalance: h1, looseness: (h2 + h3) / Math.max(h1, 0.01), bearing: peak / Math.max(rms, 0.01) };
+
+  // Normalise each indicator, then let the worst one decide.
+  const levels = Object.entries(TWIN_INDICATORS).map(([name, { healthy, fault }]) => ({ name, level: (values[name] - healthy) / (fault - healthy) }));
+  const worst = levels.reduce((a, b) => (b.level > a.level ? b : a));
+  const state = worst.level >= 1 ? "fault" : worst.level >= 0.45 ? "warning" : "healthy";
+  // 100 when healthy; about 82 at the warning line, 60 at the fault line, 0 at 2.5× the fault line.
+  const score = Math.round(Math.min(100, Math.max(0, 100 - 40 * worst.level)));
+
+  return { rms, peak, crest: values.bearing, h1, h2, h3, values, cause: state === "healthy" ? "none" : worst.name, state, score };
+}
+
+// Plain-language explanation of a diagnosis.
+function describeDiagnosis({ state, cause, values }) {
+  if (state === "healthy") return "Healthy: vibration matches the baseline.";
+  const prefix = state === "fault" ? "Fault" : "Warning";
+  if (cause === "imbalance") return `${prefix}, imbalance: vibration at shaft speed is ${values.imbalance.toFixed(1)}× the baseline. Typical cause: uneven mass on the rotor.`;
+  if (cause === "looseness") return `${prefix}, looseness: strong 2× and 3× harmonics (${Math.round(values.looseness * 100)}% of 1×). Typical cause: loose mounting bolts.`;
+  return `${prefix}, bearing wear: sharp impacts (crest factor ${values.bearing.toFixed(1)}). Typical cause: a damaged bearing race.`;
+}
+
+// Filled in by initTwinLab; null if the lab could not start.
+let twinLab = null;
+
+function initTwinLab() {
+  const canvas = $("#lab-canvas");
+  const context = canvas.getContext("2d");
+  const playButton = $("#lab-play");
+  const severityInput = $("#lab-severity");
+  const faultRadios = $$('input[name="lab-fault"]');
+  const health = $("#lab-health");
+  const log = $("#lab-log");
+
+  // A ring buffer holds the newest second of samples without ever reallocating.
+  const buffer = new Float32Array(TWIN.windowSize);
+  const ordered = new Float32Array(TWIN.windowSize);
+  const sim = {
+    time: 0,
+    writeIndex: 0,
+    fault: "none",
+    severity: Number(severityInput.value) / 100,
+    faultStartedAt: 0,
+    playing: !prefersReducedMotion(), // Visitors who ask for less motion press Play themselves.
+    onScreen: false,
+    reported: "healthy:none", // "state:cause" of the last reported diagnosis.
+    candidate: null, // { state, cause, since }: a new diagnosis waiting to be confirmed.
+    lastAnalysis: 0,
+    lastFrame: 0,
+    frame: 0,
+  };
+  let colors = {};
+
+  function generate(seconds) {
+    const count = Math.round(seconds * TWIN.sampleRate);
+    for (let i = 0; i < count; i += 1) {
+      sim.time += 1 / TWIN.sampleRate;
+      buffer[sim.writeIndex] = twinSample(sim.time, sim.fault, sim.severity);
+      sim.writeIndex = (sim.writeIndex + 1) % TWIN.windowSize;
+    }
+  }
+
+  // Copies the ring buffer oldest-first, which Goertzel needs.
+  function orderedSamples() {
+    ordered.set(buffer.subarray(sim.writeIndex));
+    ordered.set(buffer.subarray(0, sim.writeIndex), TWIN.windowSize - sim.writeIndex);
+    return ordered;
+  }
+
+  function addLog(text, state) {
+    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    log.prepend(createElement("li", { className: `is-${state}` }, [createElement("time", { text: time }), ` ${text}`]));
+    while (log.children.length > 6) log.lastChild.remove();
+  }
+
+  // { immediate: true } skips the hold, for one-off updates while paused.
+  function analyse({ immediate = false } = {}) {
+    const result = analyseVibration(orderedSamples());
+    $("#lab-rms").textContent = `${result.rms.toFixed(2)} g`;
+    $("#lab-peak").textContent = `${result.peak.toFixed(2)} g`;
+    $("#lab-crest").textContent = result.crest.toFixed(2);
+    $("#lab-harmonics").textContent = `${result.h1.toFixed(2)} / ${result.h2.toFixed(2)} / ${result.h3.toFixed(2)}`;
+    $("#lab-score").textContent = String(result.score);
+
+    // Report a change only after it has held for TWIN.confirmMs (no flicker near a threshold).
+    const key = `${result.state}:${result.cause}`;
+    if (key === sim.reported) {
+      sim.candidate = null;
+      return;
+    }
+    if (!immediate) {
+      if (!sim.candidate || sim.candidate.key !== key) {
+        sim.candidate = { key, since: sim.time };
+        return;
+      }
+      if ((sim.time - sim.candidate.since) * 1000 < TWIN.confirmMs) return;
+    }
+
+    sim.reported = key;
+    sim.candidate = null;
+    const message = describeDiagnosis(result);
+    health.dataset.state = result.state;
+    $("#lab-status").textContent = message;
+    canvas.setAttribute("aria-label", `Live vibration signal of the simulated motor. ${message}`);
+    const delay = sim.fault !== "none" && result.state !== "healthy" ? ` Detected ${(sim.time - sim.faultStartedAt).toFixed(1)} s after the fault began.` : "";
+    addLog(`${message}${delay}`, result.state);
+  }
+
+  function readColors() {
+    const style = getComputedStyle(document.documentElement);
+    colors = { line: style.getPropertyValue("--accent").trim(), grid: style.getPropertyValue("--line").trim(), text: style.getPropertyValue("--muted").trim() };
+  }
+
+  // Matches the canvas to its displayed size and the screen's pixel density.
+  function resize() {
+    const ratio = window.devicePixelRatio || 1;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!width || !height) return;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    draw();
+  }
+
+  function draw() {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const middle = height / 2;
+    const scale = height / 2 / 3.2; // ±3.2 g fills the scope.
+    context.clearRect(0, 0, width, height);
+
+    context.strokeStyle = colors.grid;
+    context.lineWidth = 1;
+    context.beginPath();
+    for (let g = -3; g <= 3; g += 1) {
+      const y = Math.round(middle - g * scale) + 0.5;
+      context.moveTo(0, y);
+      context.lineTo(width, y);
+    }
+    context.stroke();
+
+    context.strokeStyle = colors.line;
+    context.lineWidth = 2;
+    context.beginPath();
+    for (let i = 0; i < TWIN.viewSize; i += 1) {
+      const index = (sim.writeIndex - TWIN.viewSize + i + TWIN.windowSize) % TWIN.windowSize;
+      const x = (i / (TWIN.viewSize - 1)) * width;
+      const y = middle - buffer[index] * scale;
+      if (i === 0) context.moveTo(x, y);
+      else context.lineTo(x, y);
+    }
+    context.stroke();
+  }
+
+  function tick(now) {
+    sim.frame = 0;
+    if (!sim.playing || !sim.onScreen) return;
+    // Cap the step so returning to the tab does not generate a huge burst.
+    const seconds = Math.min((now - (sim.lastFrame || now)) / 1000, 0.1);
+    sim.lastFrame = now;
+    generate(seconds);
+    if (now - sim.lastAnalysis >= TWIN.analyseEveryMs) {
+      sim.lastAnalysis = now;
+      analyse();
+    }
+    draw();
+    sim.frame = requestAnimationFrame(tick);
+  }
+
+  // The loop runs only while playing and visible on screen.
+  function updateLoop() {
+    if (sim.playing && sim.onScreen && !sim.frame) {
+      sim.lastFrame = 0;
+      sim.frame = requestAnimationFrame(tick);
+    } else if ((!sim.playing || !sim.onScreen) && sim.frame) {
+      cancelAnimationFrame(sim.frame);
+      sim.frame = 0;
+    }
+  }
+
+  function setPlaying(playing) {
+    sim.playing = playing;
+    playButton.setAttribute("aria-pressed", String(!playing));
+    $("span", playButton).textContent = playing ? "Pause" : "Play";
+    updateLoop();
+  }
+
+  function setFault(fault) {
+    sim.fault = fault;
+    sim.faultStartedAt = sim.time;
+    faultRadios.forEach((radio) => (radio.checked = radio.value === fault));
+    addLog(fault === "none" ? "Fault removed: the motor is back to normal." : `Injected ${fault === "bearing" ? "bearing wear" : fault} at ${Math.round(sim.severity * 100)}% severity.`, "info");
+    refreshIfPaused();
+  }
+
+  // While paused, a change would otherwise show nothing: simulate one second at once.
+  function refreshIfPaused() {
+    if (sim.playing) return;
+    generate(1);
+    analyse({ immediate: true });
+    draw();
+  }
+
+  faultRadios.forEach((radio) => radio.addEventListener("change", () => setFault(radio.value)));
+  severityInput.addEventListener("input", () => {
+    sim.severity = Number(severityInput.value) / 100;
+    $("#lab-severity-value").textContent = `${severityInput.value}%`;
+    sim.faultStartedAt = sim.time;
+    refreshIfPaused();
+  });
+  playButton.addEventListener("click", () => setPlaying(!sim.playing));
+
+  // Pause the simulation whenever the lab is off screen.
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver((entries) => {
+      sim.onScreen = entries.some((entry) => entry.isIntersecting);
+      updateLoop();
+    }).observe(canvas);
+  } else {
+    sim.onScreen = true;
+  }
+
+  // Theme colours come from CSS, so re-read them whenever the theme changes.
+  new MutationObserver(() => {
+    readColors();
+    draw();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  window.addEventListener("resize", debounce(resize, 150));
+
+  readColors();
+  generate(1); // Start with a full second of healthy data so the metrics are valid at once.
+  analyse();
+  setPlaying(sim.playing);
+  requestAnimationFrame(resize); // Measure after layout, never during start-up.
+  addLog("Monitoring started. The motor is healthy.", "info");
+  // Lets the command palette drive the lab.
+  twinLab = { setFault, setPlaying, isPlaying: () => sim.playing };
+}
+
 /* ---------- Personalize dialog: sign in, theme, and visible sections ---------- */
 
 function initPersonalize() {
@@ -1889,7 +2188,7 @@ function initContactForm() {
 
 /* ---------- Start ---------- */
 
-[initTheme, initNavigation, initGreeting, initWeather, initTimers, initPersonalize, initAboutTabs, initProjectExplorer, initGitHubRepos, initCopyEmail, initContactForm, initScrollEffects, initFooterYear].forEach((init) => {
+[initTheme, initNavigation, initGreeting, initWeather, initTimers, initPersonalize, initAboutTabs, initProjectExplorer, initTwinLab, initGitHubRepos, initCopyEmail, initContactForm, initScrollEffects, initFooterYear].forEach((init) => {
   try {
     init();
   } catch (error) {
