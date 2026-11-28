@@ -21,6 +21,7 @@
   --on-accent: #ffffff;
   --visual: #dcece3;
   --danger: #b42318;
+  --warning: #8f5300;
   --danger-soft: #fdecea;
   --header-bg: rgba(245, 246, 243, 0.86);
   --shadow-sm: 0 1px 2px rgba(25, 43, 39, 0.06);
@@ -57,6 +58,7 @@
   --on-accent: #0d1a16;
   --visual: #1c3b31;
   --danger: #ff9b8f;
+  --warning: #ffc266;
   --danger-soft: #3a1f1c;
   --header-bg: rgba(16, 27, 25, 0.86);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
@@ -1917,6 +1919,237 @@ h1 em {
 
   .select-field select {
     flex: 1;
+  }
+}
+
+/* ---------- Lab: digital twin simulator ---------- */
+
+/* The simulator needs JavaScript, so the section only appears with it. */
+.lab-section {
+  display: none;
+}
+
+.js .lab-section {
+  display: block;
+  border-top: 1px solid var(--line);
+}
+
+.lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.lab-scope,
+.lab-panel > * {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.lab-scope {
+  padding: 1.1rem;
+}
+
+.lab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.lab-panel > * {
+  margin: 0;
+  padding: 1rem 1.1rem;
+}
+
+.lab-label {
+  margin: 0 0 0.5rem;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.lab-muted {
+  color: var(--muted);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.lab-scope-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.lab-scope-head .lab-label {
+  margin: 0;
+}
+
+.lab-canvas {
+  display: block;
+  width: 100%;
+  height: 260px;
+  margin-top: 0.6rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.lab-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+}
+
+.lab-metrics dt {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+.lab-metrics dd {
+  margin: 0.15rem 0 0;
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Health card: the border and score colour follow the diagnosis. */
+.lab-health {
+  border-left-width: 4px !important;
+  border-left-color: var(--accent) !important;
+  transition: border-color 0.3s ease;
+}
+
+.lab-health[data-state="warning"] {
+  border-left-color: var(--warning) !important;
+}
+
+.lab-health[data-state="fault"] {
+  border-left-color: var(--danger) !important;
+}
+
+.lab-score {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.lab-score strong {
+  font-size: 2.4rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-score span {
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.lab-health[data-state="warning"] .lab-score strong {
+  color: var(--warning);
+}
+
+.lab-health[data-state="fault"] .lab-score strong {
+  color: var(--danger);
+}
+
+.lab-status {
+  margin: 0.4rem 0 0;
+  font-size: 0.88rem;
+}
+
+.lab-controls {
+  min-width: 0;
+}
+
+.lab-controls legend {
+  float: left;
+  width: 100%;
+}
+
+.lab-faults {
+  clear: both;
+}
+
+.lab-slider {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.9rem 0 0.3rem;
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.lab-slider output {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-controls input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.lab-log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 11rem;
+  overflow-y: auto;
+  font-size: 0.8rem;
+}
+
+.lab-log li {
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--line-strong);
+  color: var(--muted);
+}
+
+.lab-log li.is-healthy {
+  border-left-color: var(--accent);
+}
+
+.lab-log li.is-warning {
+  border-left-color: var(--warning);
+}
+
+.lab-log li.is-fault {
+  border-left-color: var(--danger);
+  color: var(--ink);
+}
+
+.lab-log time {
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-note {
+  margin: 1.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 900px) {
+  .lab-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .lab-canvas {
+    height: 200px;
+  }
+
+  .lab-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

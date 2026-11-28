@@ -46,6 +46,7 @@
           <ul class="nav-links">
             <li><a href="#about">About</a></li>
             <li><a href="#projects">Projects</a></li>
+            <li><a href="#lab">Lab</a></li>
             <li><a href="#github">GitHub</a></li>
             <li><a href="#contact">Contact</a></li>
           </ul>
@@ -369,7 +370,7 @@
                   <li class="level-badge level-beginner">Beginner-friendly</li>
                 </ul>
                 <p class="plain-words"><strong>In plain words:</strong> the website you are on right now. It is built from the three basic languages of the web, HTML, CSS, and JavaScript, and it grows with each assignment.</p>
-                <p class="project-summary">The site you are reading: hand-written HTML, CSS, and JavaScript with no frameworks or build step, grown across my SWE 363 assignments.</p>
+                <p class="project-summary">The site you are reading: plain HTML, CSS, and JavaScript with no frameworks or build step, grown across my SWE 363 assignments.</p>
                 <ul class="project-tags" aria-label="Technologies">
                   <li>HTML</li>
                   <li>CSS</li>
@@ -405,11 +406,67 @@
         </div>
       </section>
 
+      <!-- Interactive digital twin demo. It needs JavaScript, so CSS hides it without. -->
+      <section class="section lab-section" id="lab" aria-labelledby="lab-title">
+        <div class="container">
+          <div class="section-heading split-heading">
+            <div>
+              <p class="section-number">03 / Lab</p>
+              <h2 id="lab-title">A digital twin in your browser.</h2>
+            </div>
+            <p>My senior design watches a machine’s vibration to catch faults early. Break this simulated motor and see how a detector reasons about it.</p>
+          </div>
+
+          <div class="lab-grid">
+            <div class="lab-scope">
+              <div class="lab-scope-head">
+                <p class="lab-label">Vibration signal <span class="lab-muted">· last 0.25 s · 1 kHz sampling</span></p>
+                <button class="text-button" type="button" id="lab-play" aria-pressed="false"><span>Pause</span></button>
+              </div>
+              <canvas class="lab-canvas" id="lab-canvas" width="720" height="260" role="img" aria-label="Live vibration signal of the simulated motor"></canvas>
+              <dl class="lab-metrics">
+                <div><dt>RMS</dt><dd id="lab-rms">–</dd></div>
+                <div><dt>Peak</dt><dd id="lab-peak">–</dd></div>
+                <div><dt>Crest factor</dt><dd id="lab-crest">–</dd></div>
+                <div><dt>1× / 2× / 3× speed</dt><dd id="lab-harmonics">–</dd></div>
+              </dl>
+            </div>
+
+            <div class="lab-panel">
+              <div class="lab-health" id="lab-health" data-state="healthy">
+                <p class="lab-label">Machine health</p>
+                <p class="lab-score"><strong id="lab-score">100</strong><span>/ 100</span></p>
+                <p class="lab-status" id="lab-status" role="status" aria-live="polite">Healthy: vibration matches the baseline.</p>
+              </div>
+
+              <fieldset class="lab-controls">
+                <legend class="lab-label">Inject a fault</legend>
+                <div class="segmented lab-faults">
+                  <label><input type="radio" name="lab-fault" value="none" checked /><span>None</span></label>
+                  <label><input type="radio" name="lab-fault" value="imbalance" /><span>Imbalance</span></label>
+                  <label><input type="radio" name="lab-fault" value="bearing" /><span>Bearing wear</span></label>
+                  <label><input type="radio" name="lab-fault" value="looseness" /><span>Looseness</span></label>
+                </div>
+                <label class="lab-slider" for="lab-severity">Severity <output id="lab-severity-value" for="lab-severity">60%</output></label>
+                <input type="range" id="lab-severity" min="10" max="100" step="10" value="60" />
+              </fieldset>
+
+              <div class="lab-log-wrap">
+                <p class="lab-label">Detector log</p>
+                <ol class="lab-log" id="lab-log" aria-label="Detector log"></ol>
+              </div>
+            </div>
+          </div>
+
+          <p class="lab-note">A simplified simulation to explain the idea, not my project’s real model or data. The detector measures the signal’s energy (RMS), its sharpest spike compared with that energy (crest factor), and how strong the vibration is at 1, 2, and 3 times the shaft speed, using the Goertzel algorithm.</p>
+        </div>
+      </section>
+
       <section class="section github-section" id="github" aria-labelledby="github-title" data-hideable="GitHub repositories">
         <div class="container">
           <div class="section-heading split-heading">
             <div>
-              <p class="section-number">03 / On GitHub</p>
+              <p class="section-number">04 / On GitHub</p>
               <h2 id="github-title">Live from my GitHub.</h2>
             </div>
             <p>Public repositories loaded straight from the GitHub API, so this list stays current on its own.</p>
@@ -454,7 +511,7 @@
       <section class="section contact-section" id="contact" aria-labelledby="contact-title">
         <div class="container contact-grid">
           <div class="contact-copy">
-            <p class="section-number">04 / Contact</p>
+            <p class="section-number">05 / Contact</p>
             <h2 id="contact-title">Let’s start a conversation.</h2>
             <p>Have a project, question, or opportunity in mind? Send me a note and I’ll get back to you.</p>
             <div class="email-row">
